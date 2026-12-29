@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>D.O.B</title>
+<meta name="claude:search" content="A dark, orange-accented control panel for a table-serving robot. Set straight distances and turns for six tables, then watch a simulated run on the map.">
+<style>
+:root{--o:#ff7a18;--g:#35c46a;--r:#ff4d4f;--bg:#131315;--card:#222225;--line:#33333a;--mute:#8e8e96;--text:#f4f4f6;--soft:#3a3a40;--nav:#2b2b30;--foot:#131315f0;--tile:#2b2b30;--table:#45454d;--way:#77777f}
+html.light{--bg:#fff;--card:#f2f2f4;--line:#dcdce1;--mute:#64646c;--text:#17171a;--soft:#d4d4da;--nav:#e8e8ec;--foot:#fffffff0;--tile:#e6e6ea;--table:#fff;--way:#9a9aa3;color-scheme:light}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:system-ui,sans-serif;color:var(--text);background:var(--bg);min-height:100vh;padding-bottom:92px}
+.page,#task{max-width:480px;margin:auto;padding:0 16px}.page{display:none;padding-top:16px}.page.on{display:block}
+h1{font-size:26px;font-weight:600;margin-bottom:14px}
+.panel{border-radius:20px;background:var(--card)}
+svg{width:100%;display:block}
+button{font:inherit;font-weight:600;color:var(--text);background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 16px}
+button:active{transform:scale(.97)}button:disabled{opacity:.35}
+#connect,#ok,#mapOk,#addS,#addT{background:var(--o);border-color:var(--o);color:#17110b}
+#connect.ok{background:var(--g);border-color:var(--g)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:12px 0}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:16px}
+.stats div{background:var(--card);border-radius:16px;padding:12px;font-size:11px;color:var(--mute)}
+.stats b{display:block;font-size:26px;color:var(--text);font-weight:600}
+h2{font-size:14px;font-weight:600;color:var(--mute);margin:6px 0 10px}
+#task .panel{padding:14px;margin-top:14px}
+body.home #task .panel{display:none} /* STOP stays */
+#status{font-size:14px;font-weight:600;margin:4px 0 12px}
+.bar{display:flex;gap:3px}.bar i{flex:1;height:22px;border-radius:3px;background:var(--soft)}.bar i.on{background:var(--o)}
+.label{display:flex;justify-content:space-between;font-size:12px;color:var(--mute);margin-bottom:6px}
+.tables{display:grid;grid-template-columns:1fr 1fr;grid-auto-flow:column;grid-template-rows:repeat(3,auto);gap:10px}
+.t{position:relative}.t .go{width:100%;height:82px;text-align:left;font-size:22px;border-radius:18px}
+.t .go small{display:block;font-size:12px;color:var(--mute);font-weight:400}
+.t .dots{position:absolute;right:4px;top:18px;border:0;background:none;font-size:22px;padding:8px 14px;color:var(--o)}
+.hero{text-align:center;padding:10px}.hero svg{max-width:250px;margin:auto}
+#connect{width:100%}
+body{scroll-padding-bottom:150px}#task{padding-bottom:64px}
+#stop{position:fixed;left:16px;right:16px;bottom:84px;max-width:448px;margin:auto;z-index:5;background:var(--r);border-color:var(--r);letter-spacing:3px;display:none}
+nav{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);display:flex;gap:6px;background:var(--nav);padding:6px;border-radius:24px;box-shadow:0 8px 24px #000a}
+nav button{border:0;background:none;border-radius:18px;min-width:88px;color:var(--mute)}nav button.on{background:var(--o);color:#17110b}
+.step{display:flex;align-items:center;gap:8px;padding:14px;margin:10px 0}
+.step.turn{margin-left:28px;flex-wrap:wrap;border:1px solid var(--line)}
+.step span{flex:1;font-weight:600}
+input{width:80px;font:inherit;font-size:18px;text-align:center;color:var(--o);background:transparent;border:0;border-bottom:2px solid var(--o);outline:0}
+input.bad{border-color:var(--r);color:var(--r)}
+.dir{display:flex;gap:10px;width:100%;margin-top:6px}
+.dir button{flex:1;font-size:17px}.dir button.sel{background:var(--o);border-color:var(--o);color:#17110b}
+#editor{padding-bottom:20px}
+.foot{position:fixed;left:0;right:0;bottom:0;background:var(--foot);padding:12px}.foot div{max-width:452px;margin:auto;display:flex;justify-content:space-between;gap:10px}
+#map.editing{touch-action:none;cursor:grab}
+[hidden]{display:none!important}
+.hint{font-size:13px;color:var(--mute);margin:8px 0}
+h1 .name{background:none;border:0;padding:0;font:inherit;color:inherit}
+#shade{position:fixed;inset:0;background:#000a;z-index:10}
+#about{position:fixed;top:0;bottom:0;left:0;width:min(82vw,340px);background:var(--card);z-index:11;padding:22px;overflow-y:auto;transform:translateX(-105%);visibility:hidden;transition:transform .25s,visibility .25s}
+#about.open{transform:none;visibility:visible}
+#about h2{margin:20px 0 6px;color:var(--o)}#about p,#about li{font-size:14px;line-height:1.6}#about ul{padding-left:18px}
+.head{display:flex;justify-content:space-between;align-items:center}
+.head .more{background:none;border:0;color:var(--o);font-size:28px;padding:0 10px}
+#menu{position:fixed;top:0;bottom:0;right:0;width:min(78vw,320px);background:var(--card);z-index:11;padding:22px;transform:translateX(105%);visibility:hidden;transition:transform .25s,visibility .25s}
+#menu.open{transform:none;visibility:visible}
+#menu>button,#themes button{width:100%;margin-top:12px;text-align:left;background:var(--bg)}
+#themes{padding-left:16px}#themes button.sel{background:var(--o);border-color:var(--o);color:#17110b}
+body.manual #task .panel{display:none}
+#pad{width:240px;height:240px;margin:30px auto;border-radius:50%;background:var(--card);border:2px solid var(--line);position:relative;touch-action:none}
+#pad span{position:absolute;color:var(--mute);font-size:22px;pointer-events:none}
+#knob{position:absolute;left:78px;top:78px;width:80px;height:80px;border-radius:50%;background:var(--o);pointer-events:none;box-shadow:0 6px 18px #0006}
+#drive{text-align:center;font-size:20px;font-weight:600}
+#alert{position:fixed;left:16px;right:16px;bottom:148px;max-width:448px;margin:auto;z-index:6;background:#ffd23f;color:#17110b;border-radius:14px;padding:12px;text-align:center;font-weight:700}
+</style></head><body class="home">
+<main class="page on" id="home">
+  <h1 class="head"><button class="name" aria-label="About D.O.B">D.O.B 🤖</button><button class="more" aria-label="Menu">⋮</button></h1>
+  <div class="stats"><div><b id="sReady">0</b>Tables ready</div><div><b id="sTrips">0</b>Trips done</div><div><b id="sLink">Off</b>Robot link</div></div>
+  <div id="homeMap" style="margin-bottom:16px"></div>
+  <h2>Send to a table</h2>
+  <div class="tables" id="tables"></div>
+</main>
+
+<main class="page" id="robot">
+  <h1 class="head"><button class="name" aria-label="About D.O.B">D.O.B 🤖</button><button class="more" aria-label="Menu">⋮</button></h1>
+  <div class="panel hero"><svg viewBox="0 0 220 240" role="img" aria-label="Waiter robot holding a tray">
+<ellipse cx="110" cy="226" rx="78" ry="9" fill="#000" opacity=".4"/>
+<rect x="62" y="200" width="96" height="22" rx="11" fill="#3a3a40"/><circle cx="78" cy="212" r="12" fill="#17171a" stroke="#6b6b74" stroke-width="3"/><circle cx="142" cy="212" r="12" fill="#17171a" stroke="#6b6b74" stroke-width="3"/>
+<path d="M75 105H145L135 200H85Z" fill="#c9ccd3"/><rect x="92" y="128" width="36" height="30" rx="8" fill="#26262b"/><circle cx="110" cy="143" r="8" fill="#ff7a18"/>
+<path d="M78 118L42 140L50 162" fill="none" stroke="#8b8f99" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M142 118L174 132L182 108" fill="none" stroke="#8b8f99" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="154" y="97" width="58" height="8" rx="4" fill="#ff7a18"/><path d="M170 97L173 76H193L196 97Z" fill="#e8eaee"/>
+<rect x="101" y="90" width="18" height="18" fill="#8b8f99"/><rect x="66" y="30" width="88" height="64" rx="28" fill="#dfe1e6"/><rect x="76" y="45" width="68" height="34" rx="17" fill="#17171a"/>
+<circle cx="96" cy="62" r="7" fill="#ff7a18"/><circle cx="124" cy="62" r="7" fill="#ff7a18"/><path d="M110 30V14" stroke="#8b8f99" stroke-width="4"/><circle cx="110" cy="12" r="6" fill="#ff7a18"/>
+</svg></div>
+  <div class="row"><button id="connect">Bot Connect</button></div>
+</main>
+
+<main class="page" id="mapPage">
+  <h1>Map</h1>
+  <div class="stats"><div><b>6</b>Tables</div><div><b id="sArea">12</b>m² room</div><div><b id="sAt">Start</b>Robot at</div></div>
+  <div class="panel" id="mapBox" style="padding:4px"><svg id="map" viewBox="0 0 320 250" aria-label="Live map of the robot"></svg></div>
+  <div class="row" id="mapBar"><button id="editMap">✎ Edit map</button></div>
+  <div id="mapTools" hidden>
+    <div class="hint" id="readout" style="white-space:pre-line"></div>
+    <div class="hint">Drag the tables, yellow serving points or pink START. Routes correct themselves as you drag. Cancel undoes everything.</div>
+    <div class="row"><label>Room width <input type="number" inputmode="decimal" id="width" min="0.5" step="0.1"> m</label></div>
+    <div class="row"><label>Room length <input type="number" inputmode="decimal" id="length" min="0.5" step="0.1"> m</label></div>
+    <div class="row"><button id="mapReset">Reset</button><button id="mapCancel">Cancel</button><button id="mapOk">✓ Confirm</button></div>
+  </div>
+  </main>
+
+<section id="task">
+  <div class="panel"><h2>Active task</h2><div id="status">Demo mode: not connected</div>
+    <div class="label"><span>Distance from start</span><span id="metres">0.0 m</span></div><div class="bar" id="bar"></div></div>
+  <button id="stop">STOP</button>
+</section>
+
+<main class="page" id="manual">
+  <h1 class="head">Manual mode<button class="more" aria-label="Menu">⋮</button></h1>
+  <div class="hint">Hold and drag the joystick. Let go to stop. Return D.O.B to START before sending it to a table.</div>
+  <div id="pad" role="application" aria-label="Joystick">
+    <span style="left:108px;top:8px">▲</span><span style="left:108px;bottom:8px">▼</span><span style="left:12px;top:104px">◀</span><span style="right:12px;top:104px">▶</span>
+    <div id="knob"></div>
+  </div>
+  <div id="drive">Stopped</div>
+</main>
+
+<main class="page" id="editor">
+  <h1 id="title"></h1>
+  <div class="row"><button id="addS">+ Add straight dis</button></div>
+  <div class="row" style="justify-content:flex-start"><button id="addT">+ Add turn</button></div>
+  <div class="hint" id="hint"></div>
+  <div id="steps"></div>
+  <div class="foot"><div><button id="undo">Remove last</button><button id="back">Go back</button><button id="ok">✓ Confirm</button></div></div>
+</main>
+
+<div id="alert" role="alert" hidden>⚠️ Something is interfering with the path. D.O.B is waiting.</div>
+<div id="shade" hidden></div>
+<aside id="about" aria-label="About D.O.B">
+  <div class="row" style="margin-top:0"><h1 style="margin:0">D.O.B 🤖</h1><button id="closeAbout" aria-label="Close">✕</button></div>
+  <h2>What D.O.B means</h2><p><b>Delivery Operational Bot</b></p>
+  <h2>What it does</h2><p>D.O.B is a robot waiter. It carries orders from the start point to six tables and then comes back.</p>
+  <h2>How to use it</h2>
+  <ul><li>Tap <b>Bot Connect</b> on the Robot tab.</li><li>Set each table's route with ⋮, or use <b>Edit map</b> on the Map tab.</li><li>Tap a table to send D.O.B.</li><li>It waits 15 seconds at the table, then returns.</li><li>It pauses if its front sensor sees an obstacle.</li><li>Tap <b>STOP</b> to halt it at any time.</li></ul>
+</aside>
+
+<aside id="menu" aria-label="Menu">
+  <div class="row" style="margin-top:0"><h1 style="margin:0">Options</h1><button id="closeMenu" aria-label="Close">✕</button></div>
+  <button id="goManual">🕹️ Manual mode</button>
+  <button id="screenOpt" aria-expanded="false">🖥️ Screen default</button>
+  <div id="themes" hidden><div class="hint">Dark screen or light screen?</div>
+    <button data-theme="dark">🌙 Dark screen</button><button data-theme="light">☀️ Light screen</button></div>
+</aside>
+
+<nav id="nav"><button data-tab="home" class="on">Home</button><button data-tab="robot">Robot</button><button data-tab="mapPage">Map</button></nav>
+
+<script>
+const MAX=10, WAIT=15000, $=id=>document.getElementById(id);
+const DEFAULT={pos:{1:[238,45],2:[244,105],3:[252,165],4:[82,45],5:[76,105],6:[68,165]},start:[160,225],width:4,length:3};
+const copy=o=>JSON.parse(JSON.stringify(o));
+let layout=copy(DEFAULT); try{layout=JSON.parse(localStorage.getItem('map'))||layout}catch(e){}
+layout.length=layout.length||Math.round(layout.width*250/32)/10; // maps saved before length existed
+let drawing=false, saved, drag=null;
+let trips=0;
+$('bar').innerHTML='<i></i>'.repeat(28);
+let routes={}; try{routes=JSON.parse(localStorage.getItem('routes'))||{}}catch(e){}
+for(let i=1;i<=6;i++) if(!Array.isArray(routes[i])) routes[i]=[];
+let dirs={}; try{dirs=JSON.parse(localStorage.getItem('dirs'))||{}}catch(e){}
+for(let i=1;i<=6;i++){dirs[i]=dirs[i]||{};routes[i].forEach((v,j)=>{if(j%2&&v){dirs[i][j]=dirs[i][j]||(v<0?'L':'R');routes[i][j]=Math.abs(v)}})}
+const save=()=>{try{localStorage.setItem('routes',JSON.stringify(routes));localStorage.setItem('dirs',JSON.stringify(dirs))}catch(e){}};
+const done=(n,i)=>!!routes[n][i]&&(i%2==0||!!dirs[n][i]);
+// A route is a flat list: straight, turn, straight, turn ... (index gives the type)
+let onBlock=null;
+const warn=on=>{
+  if(on&&$('alert').hidden&&navigator.vibrate) navigator.vibrate([300,150,300]); // buzz once per new obstacle
+  $('alert').hidden=!on};
+let edit=1, run=null, linked=false, ack=null;
+const status=t=>$('status').textContent=t;
+
+/* ---------- map ---------- */
+// Serving point: where the robot stops. It sits beside its table until the user drags it.
+function stopAt(n){
+  if(layout.stop&&layout.stop[n]) return layout.stop[n];
+  const [x,y]=layout.pos[n],side=x-layout.start[0];
+  return Math.abs(side)<=24?[layout.start[0],y+13]:[x-Math.sign(side)*24,y];
+}
+// The robot drives forward up the aisle, turns once, and drives to the serving point
+const path=n=>{const [x,y]=stopAt(n),[sx,sy]=layout.start;
+  return Math.abs(x-sx)<=8?[[sx,sy],[sx,y]]:[[sx,sy],[sx,y],[x,y]]};
+function gridLines(){ // one line per metre
+  let g='';
+  for(const [size,span,across] of [[layout.width,320,false],[layout.length,250,true]])
+    for(let k=1;k<size&&size<=100;k++){const v=k*span/size;
+      g+=across?`<line x1="0" x2="320" y1="${v}" y2="${v}"/>`:`<line y1="0" y2="250" x1="${v}" x2="${v}"/>`;
+      if(size<=15) g+=`<text ${across?`x="4" y="${v-2}"`:`x="${v+2}" y="10"`} fill="#c9b8ff" font-size="8" stroke="none">${k} m</text>`}
+  return `<g class="grid" stroke="#8a6bff" stroke-width="1" opacity=".65">${g}</g>`;
+}
+const hex=(x,y,r)=>[0,1,2,3,4,5].map(k=>{const a=Math.PI/3*k;return (x+r*Math.cos(a)).toFixed(1)+','+(y+r*Math.sin(a)).toFixed(1)}).join(' ');
+function nearPath(x,y,pts){return pts.slice(1).some(([bx,by],i)=>{const [ax,ay]=pts[i],dx=bx-ax,dy=by-ay;
+  const t=Math.max(0,Math.min(1,((x-ax)*dx+(y-ay)*dy)/(dx*dx+dy*dy||1)));return Math.hypot(x-ax-t*dx,y-ay-t*dy)<11})}
+function drawMap(){
+  let s='';const R=14,H=R*Math.sqrt(3),on=run?path(run.n):null;
+  for(let c=0;c<16;c++)for(let r=0;r<11;r++){const x=c*R*1.5+6,y=r*H+(c%2?H/2:0)+6;
+    s+=`<polygon points="${hex(x,y,R-1.2)}" style="fill:${on&&nearPath(x,y,on)?'var(--o)':'var(--tile)'}"/>`}
+  if(drawing) s+=gridLines();
+  for(let n=1;n<=6;n++) s+=`<polyline points="${path(n).join(' ')}" fill="none" style="stroke:${run&&run.n==n?'var(--text)':'var(--way)'}" stroke-width="${run&&run.n==n?3:1.5}" stroke-linejoin="round"/>`;
+  for(let n=1;n<=6;n++){const [x,y]=layout.pos[n];s+=`<polygon points="${hex(x,y,21)}" style="fill:var(--table)" stroke="#ff7a18" stroke-width="2"/><text x="${x}" y="${y+5}" style="fill:var(--text)" font-size="13" font-weight="600" text-anchor="middle">T${n}</text>`}
+  for(let n=1;n<=6;n++){const [x,y]=stopAt(n);s+=`<circle cx="${x}" cy="${y}" r="${drawing?8:4}" fill="#ff7a18" stroke="#fff" stroke-width="1.5"/>`+(drawing?`<text x="${x}" y="${y+3}" fill="#17110b" font-size="9" font-weight="700" text-anchor="middle">${n}</text>`:'')}
+  const [sx,sy]=layout.start;
+  s+=`<polygon points="${hex(sx,sy,14)}" fill="#fff" stroke="#17171a"/><path d="M${sx-6} ${sy}l6-6 6 6M${sx-4} ${sy-1}v6h8v-6" fill="none" stroke="#17171a" stroke-width="1.8"/><text x="${sx}" y="${sy+23}" style="fill:var(--text)" font-size="9" text-anchor="middle">START / END</text>`;
+  s+='<circle id="bot" r="8" fill="#35c46a" stroke="#fff" stroke-width="2"/><text id="botm" style="fill:var(--text);stroke:var(--bg)" stroke-width="4" paint-order="stroke" font-size="13" font-weight="700"></text>';
+  $('map').innerHTML=s; $('sArea').textContent=Math.round(layout.width*layout.length*10)/10; place(0);
+}
+function meter(d,total){ // metres from START, counting straight parts only
+  $('metres').textContent=d.toFixed(1)+' m';
+  if($('botm')) $('botm').textContent=run?d.toFixed(1)+' m':''; // same reading beside the robot on the map
+  [...$('bar').children].forEach((e,i)=>e.className=total&&i<d/total*28?'on':'');
+}
+function place(f){ // f: 0 = start, 1 = at table
+  let p=layout.start;
+  if(run){const pts=path(run.n),len=pts.slice(1).map((q,i)=>Math.hypot(q[0]-pts[i][0],q[1]-pts[i][1]));
+    let d=Math.max(0,Math.min(1,f))*len.reduce((a,b)=>a+b),i=0;
+    while(i<len.length-1&&d>len[i]) d-=len[i++];
+    const k=len[i]?d/len[i]:0;p=[0,1].map(j=>pts[i][j]+(pts[i+1][j]-pts[i][j])*k)}
+  const pc=run?Math.round(Math.max(0,Math.min(1,f))*100):0;
+  if(!run) meter(0,0);
+$('sAt').textContent=!run?'Start':pc==100?'T'+run.n:pc?'Moving':'Start';
+  $('botm').setAttribute('x',p[0]>260?p[0]-46:p[0]+12);$('botm').setAttribute('y',p[1]-8);
+  $('bot').setAttribute('cx',p[0]);$('bot').setAttribute('cy',p[1]);
+}
+
+/* ---------- redraw the map ---------- */
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+function autoRoutes(tables=[1,2,3,4,5,6]){
+  const mx=layout.width/320, my=layout.length/250, r2=v=>Math.max(0.1,Math.round(v*100)/100);
+  for(const n of tables){
+    const pts=path(n), ahead=r2((pts[0][1]-pts[1][1])*my);
+    routes[n]=[ahead];dirs[n]={};
+    if(pts.length>2){routes[n].push(90,r2(Math.abs(pts[2][0]-pts[1][0])*mx));dirs[n][1]=pts[2][0]>pts[1][0]?'R':'L'}
+  }
+  store();readout();
+}
+function store(){save();try{localStorage.setItem('map',JSON.stringify(layout))}catch(e){}}
+function readout(){
+  $('readout').textContent=[1,2,3,4,5,6].map(n=>`T${n}: `+routes[n].map((v,i)=>i%2?`${dirs[n][i]=='L'?'⟲ Left':dirs[n][i]=='R'?'⟳ Right':'turn'} ${v}°`:`${v} m`).join(' → ')).join('\n');
+}
+const point=e=>{const q=new DOMPoint(e.clientX,e.clientY).matrixTransform($('map').getScreenCTM().inverse());return [q.x,q.y]};
+$('map').onpointerdown=e=>{
+  if(!drawing)return;const [x,y]=point(e);
+  // 0 = start, 1-6 = tables, 11-16 = serving points
+  const hit=[0,1,2,3,4,5,6,11,12,13,14,15,16].map(n=>{const q=n>10?stopAt(n-10):n?layout.pos[n]:layout.start;return {n,d:Math.hypot(q[0]-x,q[1]-y)}}).sort((a,b)=>a.d-b.d)[0];
+  if(hit.d<30){drag=hit.n;$('map').setPointerCapture(e.pointerId)}
+};
+$('map').onpointermove=e=>{
+  if(drag===null)return;const [x,y]=point(e);
+  const top=layout.start[1]-35;
+  if(drag>10) (layout.stop=layout.stop||{})[drag-10]=[clamp(x,30,290),clamp(y,20,top)];
+  else if(drag){
+    const old=layout.pos[drag],next=[clamp(x,30,290),clamp(y,20,top)],q=layout.stop&&layout.stop[drag];
+    if(q) layout.stop[drag]=[clamp(q[0]+next[0]-old[0],30,290),clamp(q[1]+next[1]-old[1],20,top)];
+    layout.pos[drag]=next;
+  }
+  else{const low=Math.max(...[1,2,3,4,5,6].map(n=>Math.max(layout.pos[n][1],stopAt(n)[1])));layout.start=[clamp(x,40,280),clamp(y,low+35,228)]}
+  autoRoutes(drag?[drag%10]:undefined); // moving START changes every route
+  drawMap();
+};
+$('map').onpointerup=$('map').onpointercancel=()=>{drag=null};
+function mapMode(on){
+  drawing=on;drag=null;$('mapTools').hidden=!on;$('mapBar').hidden=on;$('nav').hidden=on;$('task').hidden=on;
+  $('connect').disabled=on;$('map').classList.toggle('editing',on);drawMap();
+}
+$('editMap').onclick=()=>{saved=copy([layout,routes,dirs]);showSize();readout();mapMode(true)};
+$('mapReset').onclick=()=>{layout=copy(DEFAULT);showSize();autoRoutes();drawMap()};
+const SIZE=['width','length'];
+function showSize(){SIZE.forEach(k=>$(k).value=layout[k]);$('mapOk').disabled=false}
+SIZE.forEach(k=>$(k).oninput=()=>{const v=parseFloat($(k).value);if(v>0){layout[k]=v;autoRoutes();drawMap()}$('mapOk').disabled=!SIZE.every(i=>parseFloat($(i).value)>0)});
+$('mapCancel').onclick=()=>{[layout,routes,dirs]=saved;store();drawTables();$('mapOk').disabled=false;mapMode(false)};
+$('mapOk').onclick=()=>{store();drawTables();mapMode(false);status('Map and routes saved')};
+
+/* ---------- robot link ---------- */
+const native=window.Android;
+window.onBt=(type,msg)=>{
+  if(type=='connected'){linked=true;$('connect').className='ok';$('connect').textContent='Disconnect';$('sLink').textContent='On';status('Connected to '+msg)}
+  else if(type=='disconnected'){linked=false;$('connect').className='';$('connect').textContent='Bot Connect';$('sLink').textContent='Off';warn(false);if(run)halt('Connection lost');status('Disconnected: '+msg)}
+  else if(type=='data'&&msg.trim()=='OK'&&ack){const a=ack;ack=null;a(true)}
+  else if(type=='data'&&(msg.trim()=='BLOCK'||msg.trim()=='CLEAR')){const on=msg.trim()=='BLOCK';warn(on);if(onBlock)onBlock(on)}
+  else if(type=='status') status(msg);
+};
+$('connect').onclick=()=>{
+  if(!native) return status('Bluetooth works in the installed Android app. This is demo mode.');
+  linked?native.disconnect():native.connect();
+};
+
+/* ---------- running a route ---------- */
+const toCmd=n=>(v,i)=>({t:i%2?dirs[n][i]:'F',v});
+function returnTrip(out){ // turn around, retrace with mirrored turns, face forward again
+  const back=out.slice().reverse().map(c=>c.t=='F'?c:{t:c.t=='L'?'R':'L',v:c.v});
+  return [{t:'R',v:180},...back,{t:'R',v:180}];
+}
+const estimate=c=>c.t=='F'?c.v/0.3*1000:c.v/90*1000; // ms
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function leg(me,cmds,from,to){
+  const total=cmds.reduce((a,c)=>a+estimate(c),0);let done=0;
+  const length=cmds.reduce((a,c)=>a+(c.t=='F'?c.v:0),0);let walked=0;
+  const show=part=>{const w=walked+part;meter(from?length-w:w,length)};
+  for(const c of cmds){
+    if(run!==me) return false;
+    const ms=estimate(c),t0=Date.now();
+    const dur=linked?ms:Math.min(ms,2500);
+    let since=0,lost=0; // time spent waiting for an obstacle to move
+    const tick=setInterval(()=>{if(run!==me)return;const k=Math.min(1,((since||Date.now())-t0-lost)/dur);
+      place(from+(to-from)*(done+ms*k)/total);show(c.t=='F'?c.v*k:0)},50);
+    let ok=true;
+    if(linked){
+      let timer;
+      const reply=new Promise(r=>{ack=r;const arm=()=>timer=setTimeout(()=>r(false),ms*2+5000);arm();
+        onBlock=on=>{if(on&&!since){since=Date.now();clearTimeout(timer)}else if(!on&&since){lost+=Date.now()-since;since=0;arm()}}});
+      native.send(c.t+','+c.v+'\n'); ok=await reply; clearTimeout(timer); onBlock=null;
+    } else await sleep(Math.min(ms,2500));
+    clearInterval(tick);
+    if(run!==me) return false;
+    if(!ok){halt('Robot did not reply. Check it and place it at START');return false}
+    done+=ms;if(c.t=='F')walked+=c.v;place(from+(to-from)*done/total);show(0);
+  }
+  return true;
+}
+async function go(n){
+  if(run) return;
+  const r=routes[n];
+  if(!r.length){open_(n);return}
+  if(!r.every((v,i)=>done(n,i))){open_(n);return}
+  const out=r.map(toCmd(n)), me=run={n};
+  busy(true);drawMap();
+  status(`${linked?'':'Demo: '}Going to table ${n}`);
+  if(!await leg(me,out,0,1)) return;
+  status(`At table ${n}. Returning in ${WAIT/1000} s`);
+  await sleep(WAIT); if(run!==me) return;
+  status('Returning to start');
+  if(!await leg(me,returnTrip(out),1,0)) return;
+  run=null;busy(false);drawMap();trips++;drawTables();status('Back at start');
+}
+function halt(why){
+  if(linked) native.send('S\n');
+  warn(false);run=null;if(ack){ack(false);ack=null}
+  busy(false);drawMap();status(why);
+}
+$('stop').onclick=()=>halt('Stopped. Place the robot back at START');
+function busy(b){document.querySelectorAll('.t button,#connect,#editMap').forEach(e=>e.disabled=b);$('stop').style.display=b?'block':'none'}
+
+/* ---------- pages ---------- */
+function drawTables(){
+  $('sReady').textContent=[1,2,3,4,5,6].filter(n=>routes[n].length&&routes[n].every((v,i)=>done(n,i))).length;
+  $('sTrips').textContent=trips;
+  $('tables').innerHTML=[1,2,3,4,5,6].map(n=>{const k=Math.ceil(routes[n].length/2);
+    return `<div class="t"><button class="go" data-go="${n}">Table ${n}<small>${k?k+' pair'+(k>1?'s':''):'not set'}</small></button><button class="dots" data-edit="${n}" aria-label="Edit table ${n}">⋮</button></div>`}).join('');
+}
+$('tables').onclick=e=>{const b=e.target.closest('button');if(!b)return;b.dataset.go?go(+b.dataset.go):open_(+b.dataset.edit)};
+function placeMap(id){
+  if(id=='home') $('homeMap').append($('mapBox'));
+  if(id=='mapPage') $('mapBar').before($('mapBox'));
+}
+function show(id){if(id!='manual')release();placeMap(id);document.body.classList.toggle('manual',id=='manual');document.body.classList.toggle('home',id=='home');document.querySelectorAll('.page').forEach(p=>p.classList.toggle('on',p.id==id));
+  $('task').hidden=$('nav').hidden=id=='editor';
+  document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('on',b.dataset.tab==id));scrollTo(0,0)}
+$('nav').onclick=e=>{const t=e.target.dataset.tab;if(t)show(t)};
+let before;
+function open_(n){edit=n;before=JSON.stringify([routes[n],dirs[n]]);$('title').textContent='TABLE '+n;drawSteps();show('editor')}
+function refresh(){
+  const r=routes[edit], ok=!r.length||done(edit,r.length-1);
+  $('addS').disabled=!(ok&&r.length%2==0&&r.length<MAX*2);
+  $('addT').disabled=!(ok&&r.length%2==1);
+  $('undo').disabled=!r.length;
+  $('ok').disabled=!r.every((v,i)=>done(edit,i));
+  $('hint').textContent=r.length>=MAX*2&&ok?'Maximum of 10 pairs reached.':!ok?(r.length%2?'Type a distance to continue.':'Type the degrees and choose Left or Right.'):r.length%2?'Next: add a turn.':'Next: add a straight distance.';
+}
+function drawSteps(){
+  $('steps').innerHTML=routes[edit].map((v,i)=>{const p=(i>>1)+1;
+    const box=`<input type="number" inputmode="decimal" data-i="${i}" min="${i%2?1:0.1}" ${i%2?'max="360"':'step="0.1"'} value="${v||''}" class="${v?'':'bad'}">`;
+    if(i%2==0) return `<div class="panel step"><span>${p} straight dis</span>${box}m</div>`;
+    const b=(d,t)=>`<button data-dir="${d}" data-at="${i}" class="${dirs[edit][i]==d?'sel':''}" aria-pressed="${dirs[edit][i]==d}">${t}</button>`;
+    return `<div class="panel step turn"><span>${p} turn</span>${box}°<div class="dir">${b('L','⟲ Left')}${b('R','⟳ Right')}</div></div>`}).join('');
+  refresh();
+}
+const add=()=>{routes[edit].push(0);drawSteps();const a=$('steps').querySelectorAll('input');a[a.length-1].focus()};
+$('addS').onclick=add;$('addT').onclick=add;
+$('undo').onclick=()=>{routes[edit].pop();delete dirs[edit][routes[edit].length];drawSteps()};
+$('steps').oninput=e=>{const i=+e.target.dataset.i;
+  let v=Math.max(0,parseFloat(e.target.value)||0);if(i%2)v=Math.min(360,v);
+  routes[edit][i]=v;e.target.classList.toggle('bad',!v);refresh();
+};
+$('steps').onclick=e=>{const {dir,at}=e.target.dataset;if(!dir)return;dirs[edit][at]=dir;drawSteps()};
+const home=()=>{drawTables();show('home')};
+$('back').onclick=()=>{[routes[edit],dirs[edit]]=JSON.parse(before);home()};
+$('ok').onclick=()=>{save();home();status('Route for table '+edit+' saved')};
+function about(open){$('about').classList.toggle('open',open);$('shade').hidden=!open}
+document.querySelectorAll('.name').forEach(b=>b.onclick=()=>about(true));
+$('closeAbout').onclick=()=>about(false);
+$('shade').onclick=()=>{about(false);menu(false)};
+/* ---------- menu and screen theme ---------- */
+function menu(open){$('goManual').textContent=$('manual').classList.contains('on')?'🤖 Automatic mode':'🕹️ Manual mode';$('menu').classList.toggle('open',open);$('shade').hidden=!open;if(!open){$('themes').hidden=true;$('screenOpt').setAttribute('aria-expanded',false)}}
+function setTheme(t){document.documentElement.classList.toggle('light',t=='light');
+  document.querySelectorAll('[data-theme]').forEach(b=>b.classList.toggle('sel',b.dataset.theme==t));
+  try{localStorage.setItem('theme',t)}catch(e){}}
+let theme='dark';try{theme=localStorage.getItem('theme')||theme}catch(e){}
+setTheme(theme);
+document.querySelectorAll('.more').forEach(b=>b.onclick=()=>menu(true));
+$('closeMenu').onclick=()=>menu(false);
+$('screenOpt').onclick=()=>{$('themes').hidden=!$('themes').hidden;$('screenOpt').setAttribute('aria-expanded',!$('themes').hidden)};
+$('themes').onclick=e=>{const t=e.target.dataset.theme;if(t){setTheme(t);menu(false)}};
+$('goManual').onclick=()=>{menu(false);if($('manual').classList.contains('on'))return show('home');show('manual');if(run)$('drive').textContent='Stop the current trip first'};
+
+/* ---------- joystick ---------- */
+let way=null, beat=null;
+const NAMES={F:'Forward',B:'Backward',L:'Turning left',R:'Turning right'};
+function steer(next){
+  if(next===way) return;
+  way=next;clearInterval(beat);if(!next)warn(false);
+  $('drive').textContent=next?NAMES[next]+(linked?'':' (demo)'):'Stopped';
+  if(!linked) return;
+  if(!next) return native.send('S\n');
+  native.send('M,'+next+'\n');
+  beat=setInterval(()=>native.send('M,'+way+'\n'),200); // robot stops by itself if these stop arriving
+}
+function stick(e){
+  const r=$('pad').getBoundingClientRect();let x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2;
+  const d=Math.hypot(x,y),k=d>80?80/d:1;x*=k;y*=k;
+  $('knob').style.transform=`translate(${x}px,${y}px)`;
+  steer(d<30?null:Math.abs(x)>Math.abs(y)?(x<0?'L':'R'):(y<0?'F':'B'));
+}
+function release(){$('knob').style.transform='';steer(null)}
+$('pad').onpointerdown=e=>{if(run){$('drive').textContent='Stop the current trip first';return}$('pad').setPointerCapture(e.pointerId);stick(e)};
+$('pad').onpointermove=e=>{if($('pad').hasPointerCapture(e.pointerId))stick(e)};
+$('pad').onpointerup=$('pad').onpointercancel=$('pad').onlostpointercapture=release;
+document.addEventListener('visibilitychange',()=>{if(document.hidden)release()});
+
+window.goBack=()=>{if($('menu').classList.contains('open')){menu(false);return true}if($('about').classList.contains('open')){about(false);return true}if(drawing){$('mapCancel').onclick();return true}if($('editor').classList.contains('on')){$('back').onclick();return true}if(!$('home').classList.contains('on')){show('home');return true}return false};
+drawTables();drawMap();placeMap('home');
+</script></body></html>

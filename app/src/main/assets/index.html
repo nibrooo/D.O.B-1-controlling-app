@@ -179,7 +179,7 @@ function stopAt(n){
   return Math.abs(side)<=24?[layout.start[0],y+13]:[x-Math.sign(side)*24,y];
 }
 // The robot drives forward up the aisle, turns once, and drives to the serving point
-const path=n=>{const [x,y]=stopAt(n),[sx,sy]=layout.start;
+const geoPath=n=>{const [x,y]=stopAt(n),[sx,sy]=layout.start;
   return Math.abs(x-sx)<=8?[[sx,sy],[sx,y]]:[[sx,sy],[sx,y],[x,y]]};
 function gridLines(){ // one line per metre
   let g='';
@@ -192,6 +192,25 @@ function gridLines(){ // one line per metre
 const hex=(x,y,r)=>[0,1,2,3,4,5].map(k=>{const a=Math.PI/3*k;return (x+r*Math.cos(a)).toFixed(1)+','+(y+r*Math.sin(a)).toFixed(1)}).join(' ');
 function nearPath(x,y,pts){return pts.slice(1).some(([bx,by],i)=>{const [ax,ay]=pts[i],dx=bx-ax,dy=by-ay;
   const t=Math.max(0,Math.min(1,((x-ax)*dx+(y-ay)*dy)/(dx*dx+dy*dy||1)));return Math.hypot(x-ax-t*dx,y-ay-t*dy)<11})}
+// The path a confirmed route really takes, drawn to the room's scale (robot starts facing up)
+function path(n){
+  if(!routes[n].length||!routes[n].every((v,i)=>done(n,i))) return geoPath(n);
+  let [x,y]=layout.start, h=0; const pts=[[x,y]];
+  routes[n].forEach((v,i)=>{
+    if(i%2) h+=(dirs[n][i]=='L'?-v:v)*Math.PI/180;
+    else{x+=Math.sin(h)*v*320/layout.width;y-=Math.cos(h)*v*250/layout.length;pts.push([x,y])}
+  });
+  return pts;
+}
+// Move a table and its serving point to where its route ends
+function fitTable(n){
+  if(!routes[n].length||!routes[n].every((v,i)=>done(n,i))) return;
+  const pts=path(n),[x,y]=pts[pts.length-1],[px,py]=pts[pts.length-2];
+  const inX=v=>Math.max(24,Math.min(296,v)), inY=v=>Math.max(16,Math.min(232,v));
+  const side=Math.abs(x-px)>Math.abs(y-py);
+  (layout.stop=layout.stop||{})[n]=[inX(x),inY(y)];
+  layout.pos[n]=side?[inX(x+Math.sign(x-px)*24),inY(y)]:[inX(x),inY(y+(Math.sign(y-py)||-1)*13)];
+}
 function drawMap(){
   let s='';const R=14,H=R*Math.sqrt(3),on=run?path(run.n):null;
   for(let c=0;c<16;c++)for(let r=0;r<11;r++){const x=c*R*1.5+6,y=r*H+(c%2?H/2:0)+6;
@@ -228,7 +247,7 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 function autoRoutes(tables=[1,2,3,4,5,6]){
   const mx=layout.width/320, my=layout.length/250, r2=v=>Math.max(0.1,Math.round(v*100)/100);
   for(const n of tables){
-    const pts=path(n), ahead=r2((pts[0][1]-pts[1][1])*my);
+    const pts=geoPath(n), ahead=r2((pts[0][1]-pts[1][1])*my);
     routes[n]=[ahead];dirs[n]={};
     if(pts.length>2){routes[n].push(90,r2(Math.abs(pts[2][0]-pts[1][0])*mx));dirs[n][1]=pts[2][0]>pts[1][0]?'R':'L'}
   }
@@ -385,7 +404,7 @@ $('steps').oninput=e=>{const i=+e.target.dataset.i;
 $('steps').onclick=e=>{const {dir,at}=e.target.dataset;if(!dir)return;dirs[edit][at]=dir;drawSteps()};
 const home=()=>{drawTables();show('home')};
 $('back').onclick=()=>{[routes[edit],dirs[edit]]=JSON.parse(before);home()};
-$('ok').onclick=()=>{save();home();status('Route for table '+edit+' saved')};
+$('ok').onclick=()=>{fitTable(edit);store();drawMap();home();status('Route for table '+edit+' saved')};
 function about(open){$('about').classList.toggle('open',open);$('shade').hidden=!open}
 document.querySelectorAll('.name').forEach(b=>b.onclick=()=>about(true));
 $('closeAbout').onclick=()=>about(false);
@@ -428,5 +447,5 @@ $('pad').onpointerup=$('pad').onpointercancel=$('pad').onlostpointercapture=rele
 document.addEventListener('visibilitychange',()=>{if(document.hidden)release()});
 
 window.goBack=()=>{if($('menu').classList.contains('open')){menu(false);return true}if($('about').classList.contains('open')){about(false);return true}if(drawing){$('mapCancel').onclick();return true}if($('editor').classList.contains('on')){$('back').onclick();return true}if(!$('home').classList.contains('on')){show('home');return true}return false};
-drawTables();drawMap();placeMap('home');
+[1,2,3,4,5,6].forEach(fitTable);drawTables();drawMap();placeMap('home');
 </script></body></html>
